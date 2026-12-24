@@ -40,6 +40,6 @@ export class AuthController {
     
     // 重定向到前端應用，並附帶 token
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3001';
-    res.redirect(`${frontendUrl}/auth/callback?token=${result.access_token}`);
+    res.redirect(`${frontendUrl}/auth/google/callback?token=${result.access_token}`);
   }
 }
