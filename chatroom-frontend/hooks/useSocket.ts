@@ -1,22 +1,15 @@
-import { useEffect, useRef, useCallback } from 'react';
-import { Socket } from 'socket.io-client';
+import { useEffect, useCallback } from 'react';
 import { initSocket, getSocket, disconnectSocket } from '@/lib/socket';
 import { useAuthStore } from '@/lib/auth-store';
 
 export const useSocket = () => {
-  const socketRef = useRef<Socket | null>(null);
   const { token, isAuthenticated } = useAuthStore();
 
   useEffect(() => {
     if (isAuthenticated && token) {
-      socketRef.current = initSocket(token);
+      initSocket(token);
       
-      return () => {
-        if (socketRef.current) {
-          disconnectSocket();
-          socketRef.current = null;
-        }
-      };
+      return () => disconnectSocket();
     }
   }, [isAuthenticated, token]);
 
@@ -62,8 +55,6 @@ export const useSocket = () => {
   }, [emit]);
 
   return {
-    socket: socketRef.current,
-    isConnected: socketRef.current?.connected || false,
     emit,
     on,
     off,
