@@ -47,7 +47,7 @@ export class ChatService {
 
     // 建立聊天室
     const chatRoom = this.chatRoomRepository.create({
-      name: type === ChatRoomType.GROUP ? name : null,
+      name: type === ChatRoomType.GROUP ? name : undefined,
       type,
       description,
       maxMembers: type === ChatRoomType.PRIVATE ? 2 : 30,

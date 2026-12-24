@@ -20,14 +20,14 @@ export const useSocket = () => {
     }
   }, [isAuthenticated, token]);
 
-  const emit = useCallback((event: string, data?: any) => {
+  const emit = useCallback((event: string, data?: unknown) => {
     const socket = getSocket();
     if (socket && socket.connected) {
       socket.emit(event, data);
     }
   }, []);
 
-  const on = useCallback((event: string, handler: (data: any) => void) => {
+  const on = useCallback(<T,>(event: string, handler: (data: T) => void) => {
     const socket = getSocket();
     if (socket) {
       socket.on(event, handler);
@@ -38,7 +38,7 @@ export const useSocket = () => {
     }
   }, []);
 
-  const off = useCallback((event: string, handler?: (data: any) => void) => {
+  const off = useCallback(<T,>(event: string, handler?: (data: T) => void) => {
     const socket = getSocket();
     if (socket) {
       if (handler) {

@@ -28,7 +28,7 @@ export function TypingIndicator({ users }: TypingIndicatorProps) {
   return (
     <div className="flex gap-3 items-center">
       {/* Avatar */}
-      <div className="flex-shrink-0">
+      <div className="shrink-0">
         <Avatar className="w-8 h-8">
           <img
             src={users[0].user.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${users[0].user.name}`}

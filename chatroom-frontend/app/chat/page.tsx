@@ -3,13 +3,14 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus, Search, MessageCircle, Users, Settings, LogOut } from 'lucide-react';
+import { Plus, Search, MessageCircle, Users, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Avatar } from '@/components/ui/avatar';
 import { useChat } from '@/hooks/useChat';
 import { useAuthStore } from '@/lib/auth-store';
 import { CreateRoomDialog } from '@/components/CreateRoomDialog';
+import { Message } from '@/types';
 
 export default function ChatPage() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -26,7 +27,7 @@ export default function ChatPage() {
            );
   });
 
-  const formatLastMessage = (message: any) => {
+  const formatLastMessage = (message?: Message) => {
     if (!message) return 'No messages yet';
     if (message.type === 'text') return message.content;
     if (message.type === 'image') return '📷 Image';
@@ -183,7 +184,7 @@ export default function ChatPage() {
                           {formatLastMessage(room.lastMessage)}
                         </p>
                         {room.type === 'group' && (
-                          <Users className="w-3 h-3 text-gray-400 flex-shrink-0" />
+                          <Users className="w-3 h-3 text-gray-400 shrink-0" />
                         )}
                       </div>
                     </div>

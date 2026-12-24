@@ -14,38 +14,48 @@ interface TypingUser {
   user: User;
 }
 
+interface RoomUserEvent {
+  roomId: string;
+  userId: string;
+}
+
+interface TypingEvent extends RoomUserEvent {
+  user: User;
+  isTyping: boolean;
+}
+
 export const useChat = ({ roomId }: UseChatOptions = {}) => {
   const queryClient = useQueryClient();
   const { on, off, emit, joinRoom, leaveRoom, sendTyping } = useSocket();
   const { user } = useAuthStore();
   const [typingUsers, setTypingUsers] = useState<TypingUser[]>([]);
-  const typingTimeoutRef = useRef<NodeJS.Timeout>();
+  const typingTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
 
   // Fetch chat rooms
   const { data: rooms = [], isLoading: roomsLoading } = useQuery({
     queryKey: ['chatRooms'],
-    queryFn: () => chatApi.getRooms(),
+    queryFn: async () => (await chatApi.getRooms()).data,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 
   // Fetch current room details
   const { data: currentRoom, isLoading: roomLoading } = useQuery({
     queryKey: ['chatRoom', roomId],
-    queryFn: () => chatApi.getRoom(roomId!),
+    queryFn: async () => (await chatApi.getRoom(roomId!)).data,
     enabled: !!roomId,
   });
 
   // Fetch messages for current room
   const { data: messages = [], isLoading: messagesLoading } = useQuery({
     queryKey: ['messages', roomId],
-    queryFn: () => chatApi.getMessages(roomId!),
+    queryFn: async () => (await chatApi.getMessages(roomId!)).data.messages,
     enabled: !!roomId,
   });
 
   // Send message mutation
   const sendMessageMutation = useMutation({
-    mutationFn: (data: Omit<SendMessageDto, 'chatRoomId'>) => 
-      chatApi.sendMessage({ ...data, chatRoomId: roomId! }),
+    mutationFn: async (data: Omit<SendMessageDto, 'chatRoomId'>) => 
+      (await chatApi.sendMessage({ ...data, chatRoomId: roomId! })).data,
     onSuccess: (newMessage) => {
       queryClient.setQueryData(['messages', roomId], (oldMessages: Message[] = []) => 
         [...oldMessages, newMessage]
@@ -57,11 +67,8 @@ export const useChat = ({ roomId }: UseChatOptions = {}) => {
   // Create room mutation
   const createRoomMutation = useMutation({
     mutationFn: chatApi.createRoom,
-    onSuccess: (newRoom) => {
-      queryClient.setQueryData(['chatRooms'], (oldRooms: ChatRoom[] = []) => 
-        [...oldRooms, newRoom]
-      );
-    },
+    // The create response has no members, so refetch instead of appending it
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['chatRooms'] }),
   });
 
   // Mark messages as read
@@ -98,7 +105,7 @@ export const useChat = ({ roomId }: UseChatOptions = {}) => {
       );
     };
 
-    const handleTyping = ({ userId, user: typingUser, roomId: typingRoomId, isTyping }: any) => {
+    const handleTyping = ({ userId, user: typingUser, roomId: typingRoomId, isTyping }: TypingEvent) => {
       if (typingRoomId !== roomId || userId === user?.id) return;
 
       setTypingUsers(prev => {
@@ -114,13 +121,13 @@ export const useChat = ({ roomId }: UseChatOptions = {}) => {
       });
     };
 
-    const handleUserJoined = ({ roomId: joinedRoomId, user: joinedUser }: any) => {
+    const handleUserJoined = ({ roomId: joinedRoomId }: RoomUserEvent) => {
       if (joinedRoomId === roomId) {
         queryClient.invalidateQueries({ queryKey: ['chatRoom', roomId] });
       }
     };
 
-    const handleUserLeft = ({ roomId: leftRoomId, userId }: any) => {
+    const handleUserLeft = ({ roomId: leftRoomId, userId }: RoomUserEvent) => {
       if (leftRoomId === roomId) {
         queryClient.invalidateQueries({ queryKey: ['chatRoom', roomId] });
         setTypingUsers(prev => prev.filter(u => u.userId !== userId));

@@ -1,5 +1,5 @@
 import api from '@/lib/axios';
-import { ChatRoom, CreateRoomDto, Message, SendMessageDto } from '@/types';
+import { ChatRoom, CreateRoomDto, Message, MessagePage, SendMessageDto } from '@/types';
 
 export const chatApi = {
   getRooms: () => 
@@ -20,9 +20,9 @@ export const chatApi = {
   leaveRoom: (roomId: string) => 
     api.post(`/chat/rooms/${roomId}/leave`),
   
-  getMessages: (roomId: string, limit = 50, offset = 0) => 
-    api.get<Message[]>(`/chat/rooms/${roomId}/messages`, {
-      params: { limit, offset }
+  getMessages: (roomId: string, limit = 50, page = 1) => 
+    api.get<MessagePage>(`/chat/rooms/${roomId}/messages`, {
+      params: { limit, page }
     }),
   
   sendMessage: (data: SendMessageDto) => 
