@@ -27,6 +27,15 @@ export class UsersService {
     return await this.userRepository.findOne({ where: { email } });
   }
 
+  // Only for credential checks: the password hash is excluded from other queries
+  async findByEmailWithPassword(email: string): Promise<User | null> {
+    return await this.userRepository
+      .createQueryBuilder('user')
+      .addSelect('user.password')
+      .where('user.email = :email', { email })
+      .getOne();
+  }
+
   async findByGoogleId(googleId: string): Promise<User | null> {
     return await this.userRepository.findOne({ where: { googleId } });
   }
