@@ -8,7 +8,12 @@ import {
   OnGatewayDisconnect,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { Logger, UseFilters, UseInterceptors } from '@nestjs/common';
+import {
+  BadRequestException,
+  Logger,
+  UseFilters,
+  UseInterceptors,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../users/users.service';
 import { ChatService } from './chat.service';
@@ -166,34 +171,49 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         return;
       }
 
-      // 儲存訊息到資料庫
-      const message = await this.messagesService.create({
-        ...createMessageDto,
-        senderId: user.id,
-      });
-
-      // 獲取完整的訊息資料（包含發送者資訊）
-      const fullMessage = await this.messagesService.findOne(message.id);
-
-      // 廣播訊息給房間內所有用戶
-      this.server.to(createMessageDto.chatRoomId).emit('new-message', {
-        id: fullMessage.id,
-        content: fullMessage.content,
-        type: fullMessage.type,
-        createdAt: fullMessage.createdAt,
-        sender: {
-          id: fullMessage.sender.id,
-          name: fullMessage.sender.name,
-          avatar: fullMessage.sender.avatar,
-        },
-        chatRoomId: fullMessage.chatRoomId,
-      });
+      await this.createAndBroadcastMessage(createMessageDto, user.id);
 
       this.logger.log(`Message sent in room ${createMessageDto.chatRoomId}`);
     } catch (error) {
       this.logger.error('Send message error:', error);
       client.emit('error', { message: 'Failed to send message' });
     }
+  }
+
+  // 儲存訊息並廣播給房間內所有用戶（REST 與 socket 共用）
+  async createAndBroadcastMessage(
+    createMessageDto: CreateMessageDto,
+    senderId: string,
+  ) {
+    if (createMessageDto.type === MessageType.SYSTEM) {
+      throw new BadRequestException('Users cannot send system messages');
+    }
+
+    const { id } = await this.messagesService.create({
+      ...createMessageDto,
+      senderId,
+    });
+    const message = await this.messagesService.findOne(id);
+
+    const payload = {
+      id: message.id,
+      content: message.content,
+      type: message.type,
+      fileUrl: message.fileUrl,
+      fileName: message.fileName,
+      isEdited: message.isEdited,
+      createdAt: message.createdAt,
+      updatedAt: message.updatedAt,
+      sender: {
+        id: message.sender.id,
+        name: message.sender.name,
+        avatar: message.sender.avatar,
+      },
+      chatRoomId: message.chatRoomId,
+    };
+
+    this.server.to(message.chatRoomId).emit('new-message', payload);
+    return payload;
   }
 
   @SubscribeMessage('typing')

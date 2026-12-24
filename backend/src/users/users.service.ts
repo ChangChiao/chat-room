@@ -40,6 +40,21 @@ export class UsersService {
     return await this.userRepository.findOne({ where: { googleId } });
   }
 
+  async search(query: string, excludeUserId: string): Promise<User[]> {
+    // Escape LIKE wildcards so they are matched literally
+    const pattern = `%${query.replace(/[\\%_]/g, '\\$&')}%`;
+
+    return await this.userRepository
+      .createQueryBuilder('user')
+      .where('user.id != :excludeUserId', { excludeUserId })
+      .andWhere('(user.name ILIKE :pattern OR user.email ILIKE :pattern)', {
+        pattern,
+      })
+      .orderBy('user.name', 'ASC')
+      .take(20)
+      .getMany();
+  }
+
   async createOrUpdateGoogleUser(googleData: {
     googleId: string;
     email: string;

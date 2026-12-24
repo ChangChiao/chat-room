@@ -26,7 +26,7 @@ interface TypingEvent extends RoomUserEvent {
 
 export const useChat = ({ roomId }: UseChatOptions = {}) => {
   const queryClient = useQueryClient();
-  const { on, off, emit, joinRoom, leaveRoom, sendTyping } = useSocket();
+  const { on, off, joinRoom, leaveRoom, sendTyping } = useSocket();
   const { user } = useAuthStore();
   const [typingUsers, setTypingUsers] = useState<TypingUser[]>([]);
   const typingTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
@@ -58,9 +58,11 @@ export const useChat = ({ roomId }: UseChatOptions = {}) => {
       (await chatApi.sendMessage({ ...data, chatRoomId: roomId! })).data,
     onSuccess: (newMessage) => {
       queryClient.setQueryData(['messages', roomId], (oldMessages: Message[] = []) => 
-        [...oldMessages, newMessage]
+        // The server also broadcasts it, possibly before this response arrives
+        oldMessages.some(msg => msg.id === newMessage.id)
+          ? oldMessages
+          : [...oldMessages, newMessage]
       );
-      emit('send-message', newMessage);
     },
   });
 
@@ -93,7 +95,12 @@ export const useChat = ({ roomId }: UseChatOptions = {}) => {
       queryClient.setQueryData(['chatRooms'], (oldRooms: ChatRoom[] = []) => 
         oldRooms.map(room => 
           room.id === message.chatRoomId 
-            ? { ...room, lastMessage: message, unreadCount: (room.unreadCount || 0) + 1 }
+            ? {
+                ...room,
+                lastMessage: message,
+                // The open room is being read right now
+                unreadCount: room.id === roomId ? room.unreadCount : (room.unreadCount || 0) + 1,
+              }
             : room
         )
       );

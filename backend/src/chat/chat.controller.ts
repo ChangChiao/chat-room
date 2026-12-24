@@ -8,9 +8,12 @@ import {
   UseGuards,
   Delete,
   ParseUUIDPipe,
+  ForbiddenException,
 } from '@nestjs/common';
 import { ChatService } from './chat.service';
+import { ChatGateway } from './chat.gateway';
 import { MessagesService } from '../messages/messages.service';
+import { CreateMessageDto } from '../messages/dto/create-message.dto';
 import { CreateChatRoomDto } from './dto/create-chat-room.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -22,6 +25,7 @@ export class ChatController {
   constructor(
     private chatService: ChatService,
     private messagesService: MessagesService,
+    private chatGateway: ChatGateway,
   ) {}
 
   @Post('rooms')
@@ -62,6 +66,25 @@ export class ChatController {
     }
 
     return await this.messagesService.findRoomMessages(roomId, page, limit);
+  }
+
+  @Post('messages')
+  async sendMessage(
+    @Body() createMessageDto: CreateMessageDto,
+    @CurrentUser() user: User,
+  ) {
+    const isMember = await this.chatService.isUserMember(
+      createMessageDto.chatRoomId,
+      user.id,
+    );
+    if (!isMember) {
+      throw new ForbiddenException('You are not a member of this room');
+    }
+
+    return await this.chatGateway.createAndBroadcastMessage(
+      createMessageDto,
+      user.id,
+    );
   }
 
   @Post('rooms/:id/members/:userId')
