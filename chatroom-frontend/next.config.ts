@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  turbopack: {
+    // Keep Next.js from picking up lockfiles in parent directories
+    root: __dirname,
+  },
 };
 
 export default nextConfig;
