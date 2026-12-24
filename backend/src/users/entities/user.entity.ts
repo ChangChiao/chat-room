@@ -27,7 +27,8 @@ export class User {
   @Column({ nullable: true })
   avatar: string;
 
-  @Column({ nullable: true })
+  // Never loaded by default so the hash cannot leak through API responses
+  @Column({ nullable: true, select: false })
   password: string;
 
   @Column({ default: false })

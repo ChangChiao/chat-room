@@ -31,7 +31,6 @@ export function CreateRoomDialog({ open, onClose }: CreateRoomDialogProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<User[]>([]);
   const [selectedUsers, setSelectedUsers] = useState<User[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
   const { createRoom, isCreatingRoom } = useChat();
   const { user: currentUser } = useAuthStore();
 
@@ -59,9 +58,8 @@ export function CreateRoomDialog({ open, onClose }: CreateRoomDialogProps) {
       return;
     }
 
-    setIsSearching(true);
     try {
-      const results = await userApi.searchUsers(query);
+      const { data: results } = await userApi.searchUsers(query);
       // Filter out current user and already selected users
       const filteredResults = results.filter(user => 
         user.id !== currentUser?.id && 
@@ -71,8 +69,6 @@ export function CreateRoomDialog({ open, onClose }: CreateRoomDialogProps) {
     } catch (error) {
       console.error('Search failed:', error);
       setSearchResults([]);
-    } finally {
-      setIsSearching(false);
     }
   };
 
@@ -134,7 +130,7 @@ export function CreateRoomDialog({ open, onClose }: CreateRoomDialogProps) {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-white rounded-lg w-full max-w-md mx-4 max-h-[90vh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">

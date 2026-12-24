@@ -5,6 +5,7 @@ export interface User {
   avatar?: string;
   isGoogleUser: boolean;
   createdAt: string;
+  isOnline?: boolean;
 }
 
 export interface AuthResponse {
@@ -44,6 +45,13 @@ export interface Message {
   updatedAt: string;
   sender?: User;
   chatRoomId: string;
+}
+
+export interface MessagePage {
+  messages: Message[];
+  total: number;
+  page: number;
+  totalPages: number;
 }
 
 export interface CreateRoomDto {

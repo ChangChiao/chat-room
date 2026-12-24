@@ -6,16 +6,15 @@ import {
   MessageBody,
   OnGatewayConnection,
   OnGatewayDisconnect,
-  UseFilters,
-  UseInterceptors,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { UseGuards, Logger } from '@nestjs/common';
+import { Logger, UseFilters, UseInterceptors } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../users/users.service';
 import { ChatService } from './chat.service';
 import { MessagesService } from '../messages/messages.service';
 import { CreateMessageDto } from '../messages/dto/create-message.dto';
+import { MessageType } from '../messages/entities/message.entity';
 import { JoinRoomDto } from './dto/join-room.dto';
 import { WsExceptionsFilter } from '../common/filters/ws-exception.filter';
 import { WsLoggingInterceptor } from '../common/interceptors/ws-logging.interceptor';
@@ -223,8 +222,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const message = await this.messagesService.create({
       chatRoomId: roomId,
       content,
-      type: 'system',
-      senderId: null,
+      type: MessageType.SYSTEM,
     });
 
     this.server.to(roomId).emit('new-message', {
