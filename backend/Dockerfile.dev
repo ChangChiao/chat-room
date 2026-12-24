@@ -1,5 +1,5 @@
 # Development Dockerfile with hot reload support
-FROM node:18-alpine
+FROM node:24-alpine
 
 # Install additional tools for development
 RUN apk add --no-cache bash
